@@ -33,6 +33,19 @@ The Release Notes must include this limitation prominently:
 
 > Windows ARM64 archives passed cross-build and binary/dependency audits. Capture on Windows ARM64 real hardware has not been validated.
 
+## v0.7.4 exception: Windows ARM64
+
+The maintainer approved a real-hardware capture-validation exception on **2026-12-28** for **v0.7.4**. No Windows ARM64 machine is available. This release reassesses the gap because the `windows` crate moved from 0.62.2 to 0.101.0 without source changes. Retain the ARM64 archive and its existing build policy; this is an accepted validation gap, not a passed runtime test or a standing waiver for later releases.
+
+- Build Test run `52242789603`, at source commit `0542080df283a81a00a35f800b481b3dcbf9383d`, passed the Linux `x86_64`/`aarch64` and Windows `x86_64`/`ARM64` build, installer-fixture, and dependency-verification jobs.
+- Windows `x86_64` physical-interface capture parity must still be completed on this source commit before publishing; it does not establish ARM64 runtime behavior.
+- ARM64 Npcap runtime detection, interface discovery, capture and representative output remain **unverified on real hardware**. Do not check these off as passed or substitute emulation for hardware evidence.
+- This exception applies only to **v0.7.4**. Revisit it if Windows implementation changes; do not reuse it automatically for another release.
+
+The Release Notes must include this limitation prominently:
+
+> Windows ARM64 archives passed cross-build and binary/dependency audits. Capture on Windows ARM64 real hardware has not been validated.
+
 ## After Draft Release creation
 
 - [ ] The Draft Release tag is the expected annotated `vX.Y.Z` tag.
