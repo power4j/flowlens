@@ -202,6 +202,12 @@ make_test_installer() {
       "${INSTALL_SH}" > "${WORKDIR}/install.sh"
 }
 
+reset_fixture_state() {
+  prepare_runtime_mocks
+  rm -rf "${SYSTEM_BIN}" "${SYSTEM_MANIFEST}"
+  rm -f "${WORKDIR}/bin/id" "${WORKDIR}/bin/sudo" "${WORKDIR}/setcap.args"
+}
+
 assert_command_line() {
   if grep -Fqx "  $2" "$1"; then pass "$3"; else fail "$3: no standalone $2"; cat "$1"; fi
 }
@@ -1264,6 +1270,7 @@ main() {
       start_server ok
       make_test_installer
     fi
+    reset_fixture_state
     test_default_system_setcap
     test_setcap_failure_rolls_back
     test_setcap_success_records_manifest
@@ -1277,6 +1284,7 @@ main() {
       start_server ok
       make_test_installer
     fi
+    reset_fixture_state
     test_system_sudo_n_fails_closed
     test_system_scope_and_manifest_publication
     test_user_scope_and_custom_dirs
@@ -1289,6 +1297,7 @@ main() {
       start_server ok
       make_test_installer
     fi
+    reset_fixture_state
     test_runtime_dependencies
     test_static_pcap_dependencies
   fi
