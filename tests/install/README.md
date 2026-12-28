@@ -1,3 +1,38 @@
+# Windows PowerShell installer
+
+Run the offline suite from the repository root in both shells.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\install\test-install.ps1
+pwsh -NoProfile -File .\tests\install\test-install.ps1
+```
+
+Each run creates ZIPs and checksums in a temporary directory. The suite
+substitutes the user PATH, host architecture, Npcap detection and GitHub
+requests. It exercises the real file handling, hashing, rollback and process
+PATH logic. The Installer workflow runs both shells.
+
+For a live check, dispatch **Release smoke** with platform `windows`,
+architecture `x86_64` or `aarch64`, and a published tag such as `v0.7.3`.
+Choose an older tag to exercise an upgrade to the latest stable version.
+This job writes the disposable runner's user PATH. CLI checks require Npcap.
+
+## Manual acceptance on a disposable Windows VM
+
+1. With a standard account and no Npcap, paste the [README command](../../README.md#windows).
+   Expect no elevation prompt, a successful install and Npcap instructions.
+   Reopen the terminal from Start. Check `Get-Command flowlens -All` and
+   `where.exe flowlens` against the user installation directory.
+2. Install Npcap separately. Run `flowlens --version`, `flowlens --help` and
+   `flowlens`. Confirm interface selection and capture on a test interface.
+3. Run the direct `irm ... | iex` form twice. Confirm the shell stays open,
+   the command resolves immediately and PATH contains one installation entry.
+4. With FlowLens running, try `-Force`. Verify failure preserves the old
+   installation. Close it, reinstall, then run `-Uninstall`. Reopen the
+   terminal and verify the original PATH, user files and Npcap are intact.
+5. Repeat on native ARM64 including an emulated x64 shell. Check that
+   `install.json` reports `aarch64` and the ARM64 binary starts.
+
 # Disposable Linux system-install regression
 
 `test-system-install.sh` exercises public `bash install.sh` system installation

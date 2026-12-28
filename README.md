@@ -64,6 +64,8 @@ FlowLens supports Linux `x86_64`/`aarch64`, Windows `x86_64`/`aarch64`, and macO
 
 ## Install
 
+[Windows PowerShell installer](#windows)
+
 Linux `x86_64` and `aarch64` can use the installer script. The default command installs the latest stable Release into `/usr/local/bin`, with an installer manifest under `/usr/local/share/flowlens`. Linux system installation grants only `CAP_NET_RAW`, so ordinary users can start capture without sudo:
 
 ```bash
@@ -111,7 +113,7 @@ command -v flowlens
 
 System installation leaves an old `~/.local/bin/flowlens` in place and warns that it may take precedence in your shell. The cleanup command above applies only to installer-managed copies; review and remove unmanaged copies manually after verifying the system installation.
 
-The installer requires Bash 3.2+, `curl`, `tar`, `ldd`, and `sha256sum` or `shasum`. New Linux distribution builds embed libpcap; already-published dynamic archives still need the matching runtime. After verifying the download and completing install preflight, default system installation prepares missing libpcap runtime packages only when the binary requires them on Debian/Ubuntu (`apt-get`, selecting `libpcap0.8t64` when available or legacy `libpcap0.8`) and RPM families (`dnf` or `yum`, installing `libpcap`). It does not install development packages. Package operations are noninteractive, require root or working `sudo -n`, and do not consume piped script input. The installer supports Linux only and rejects macOS. Windows and experimental macOS builds use the archives below.
+The installer requires Bash 3.2+, `curl`, `tar`, `ldd`, and `sha256sum` or `shasum`. New Linux distribution builds embed libpcap; already-published dynamic archives still need the matching runtime. After verifying the download and completing install preflight, default system installation prepares missing libpcap runtime packages only when the binary requires them on Debian/Ubuntu (`apt-get`, selecting `libpcap0.8t64` when available or legacy `libpcap0.8`) and RPM families (`dnf` or `yum`, installing `libpcap`). It does not install development packages. Package operations are noninteractive, require root or working `sudo -n`, and do not consume piped script input. The installer supports Linux only and rejects macOS. See [Windows](#windows) for PowerShell installation.
 
 Download the archive for the target operating system and CPU architecture from the [GitHub Releases](https://github.com/power4j/flowlens/releases/latest) page and extract the single executable inside it.
 
@@ -187,9 +189,29 @@ sudo setcap cap_net_raw+ep ./flowlens
 
 ### Windows
 
-Install [Npcap](https://npcap.com/) before starting FlowLens. The Windows archive contains only `flowlens.exe`; it does not include Npcap Runtime.
+Use Windows PowerShell 5.1 or PowerShell 7 on x64 or ARM64. Run this command as a regular user to install or update to the latest stable release.
 
-FlowLens checks for `wpcap.dll` at startup and reports a missing Npcap Runtime before opening a capture device.
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/power4j/flowlens/main/install.ps1 | iex"
+```
+
+The installer verifies the ZIP against the release's `SHA256SUMS`, installs to `%LOCALAPPDATA%\FlowLens\bin` and adds that directory to your user PATH if needed. Open a new terminal and run `flowlens`. To update the current PowerShell session immediately, run the quoted `irm ... | iex` command directly.
+
+Install [Npcap Runtime](https://npcap.com/) separately before running FlowLens. The installer warns when it cannot find Npcap and leaves drivers untouched.
+
+The one-liner runs code from `main`. To review the script first, download it and choose the operation you need.
+
+```powershell
+Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/power4j/flowlens/main/install.ps1 -OutFile install.ps1
+Get-Content .\install.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Version v0.7.4
+```
+
+Use `-Version vX.Y.Z` to select a specific release, including a downgrade. Use `-Force` to reinstall an intact copy. Close FlowLens before replacing or removing it. To uninstall the managed files and the PATH entry added by the installer, run
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall
+```
 
 ### macOS (experimental)
 

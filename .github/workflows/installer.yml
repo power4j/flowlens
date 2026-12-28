@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - install.sh
+      - install.ps1
       - install-json.awk
       - tests/install/**
       - .github/workflows/installer.yml
@@ -11,6 +12,7 @@ on:
     branches: [main]
     paths:
       - install.sh
+      - install.ps1
       - install-json.awk
       - tests/install/**
       - .github/workflows/installer.yml
@@ -20,6 +22,20 @@ permissions:
   contents: read
 
 jobs:
+  windows:
+    name: windows-${{ matrix.shell }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Offline installer tests
+        shell: ${{ matrix.shell }}
+        run: ./tests/install/test-install.ps1
+
   linux:
     name: linux-fixture
     runs-on: ubuntu-latest

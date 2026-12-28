@@ -7,7 +7,7 @@ on:
         description: Release tag, for example v0.3.0
         required: true
       platform:
-        description: linux or macos
+        description: linux, windows or macos
         required: true
         default: linux
       architecture:
@@ -19,6 +19,50 @@ permissions:
   contents: read
 
 jobs:
+  windows:
+    if: github.event.inputs.platform == 'windows'
+    runs-on: ${{ inputs.architecture == 'aarch64' && 'windows-11-arm' || 'windows-latest' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install, update and remove Windows Release
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
+          ARCH: ${{ inputs.architecture }}
+        run: |
+          $root = Join-Path $env:LOCALAPPDATA FlowLens
+          $bin = Join-Path $root bin
+          $exe = Join-Path $bin flowlens.exe
+          $before = [Environment]::GetEnvironmentVariable('Path', 'User')
+          function Test-Installation {
+            $record = Get-Content -Raw "$root\install.json" | ConvertFrom-Json
+            if ($record.architecture -ne $env:ARCH) { throw 'Wrong architecture' }
+            if ((Get-Command flowlens).Source -ne $exe) { throw 'Wrong command resolution' }
+            if (([Environment]::GetEnvironmentVariable('Path', 'User') -split ';') -notcontains $bin) {
+              throw 'Missing user PATH entry'
+            }
+            $bytes = [IO.File]::ReadAllBytes($exe)
+            $machine = [BitConverter]::ToUInt16($bytes, [BitConverter]::ToInt32($bytes, 60) + 4)
+            if ($machine -ne @{x86_64=0x8664; aarch64=0xaa64}[$env:ARCH]) { throw 'Wrong PE machine' }
+            if ((Test-Path "$env:SystemRoot\System32\Npcap\wpcap.dll") -or (Get-Command wpcap.dll -ErrorAction Ignore)) {
+              if ((& $exe --version) -ne "flowlens $($record.version.Substring(1))") { throw 'Wrong CLI version' }
+              & $exe --help
+              if ($LASTEXITCODE) { throw 'CLI help failed' }
+            } else { Write-Warning 'Npcap unavailable. Skipping CLI invocation.' }
+          }
+          ./install.ps1 -Version $env:VERSION
+          Test-Installation
+          if ((Get-Content -Raw "$root\install.json" | ConvertFrom-Json).version -ne $env:VERSION) {
+            throw 'Wrong pinned release'
+          }
+          Get-Content -Raw ./install.ps1 | Invoke-Expression
+          Test-Installation
+          ./install.ps1 -Uninstall
+          if ((Test-Path $root) -or [Environment]::GetEnvironmentVariable('Path', 'User') -cne $before) {
+            throw 'Installation left files or PATH changes behind'
+          }
+
   linux:
     if: github.event.inputs.platform == 'linux'
     runs-on: ${{ github.event.inputs.architecture == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}

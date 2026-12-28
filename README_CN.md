@@ -63,6 +63,8 @@ FlowLens 支持 Linux `x86_64`/`aarch64`、Windows `x86_64`/`aarch64` 和 macOS 
 
 ## 安装
 
+[Windows PowerShell 一键安装](#windows)
+
 Linux `x86_64` 和 `aarch64` 可以使用安装脚本。默认命令安装最新稳定版到 `/usr/local/bin`，安装清单位于 `/usr/local/share/flowlens`。Linux 系统安装仅授予 `CAP_NET_RAW`，普通用户可以直接启动抓包，无需 sudo：
 
 ```bash
@@ -110,7 +112,7 @@ command -v flowlens
 
 系统安装会保留原有的 `~/.local/bin/flowlens`，并提示它可能在 shell 中优先于系统版本被找到。上述清理命令仅适用于安装器管理的旧版本；手动安装的旧版本应在验证系统版本后自行检查并清理。
 
-安装器需要 Bash 3.2+、`curl`、`tar`、`ldd`，以及 `sha256sum` 或 `shasum`。新的 Linux 发布构建内嵌 libpcap；已经发布的旧动态链接压缩包仍需要匹配的运行库。下载校验和安装预检通过后，默认系统安装仅在二进制确实需要时自动准备缺失的 libpcap 运行库：Debian/Ubuntu 使用 `apt-get`，优先选择可用的 `libpcap0.8t64`，旧版本使用 `libpcap0.8`；RPM 系发行版使用 `dnf` 或 `yum` 安装 `libpcap`。不会安装开发包。包管理操作为非交互式，需要 root 或可用的 `sudo -n`，且不会读取管道中的脚本输入。安装器仅支持 Linux，并会拒绝在 macOS 上安装。Windows 和实验性 macOS 构建使用下面的压缩包。
+安装器需要 Bash 3.2+、`curl`、`tar`、`ldd`，以及 `sha256sum` 或 `shasum`。新的 Linux 发布构建内嵌 libpcap；已经发布的旧动态链接压缩包仍需要匹配的运行库。下载校验和安装预检通过后，默认系统安装仅在二进制确实需要时自动准备缺失的 libpcap 运行库：Debian/Ubuntu 使用 `apt-get`，优先选择可用的 `libpcap0.8t64`，旧版本使用 `libpcap0.8`；RPM 系发行版使用 `dnf` 或 `yum` 安装 `libpcap`。不会安装开发包。包管理操作为非交互式，需要 root 或可用的 `sudo -n`，且不会读取管道中的脚本输入。安装器仅支持 Linux，并会拒绝在 macOS 上安装。Windows 用户可以使用 [PowerShell 安装脚本](#windows)。
 
 从 [GitHub Releases](https://github.com/power4j/flowlens/releases/latest) 下载对应操作系统和 CPU 架构的压缩包，解压其中唯一的可执行文件即可。
 
@@ -186,9 +188,29 @@ sudo setcap cap_net_raw+ep ./flowlens
 
 ### Windows
 
-启动 FlowLens 前请安装 [Npcap](https://npcap.com/)。Windows 压缩包只包含 `flowlens.exe`，不包含 Npcap Runtime。
+支持 x64 和 ARM64，使用 Windows PowerShell 5.1 或 PowerShell 7。普通用户运行以下命令即可安装或升级到最新稳定版。
 
-FlowLens 启动时会检查 `wpcap.dll`。如果缺少 Npcap Runtime，程序会在打开抓包设备前报告错误。
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/power4j/flowlens/main/install.ps1 | iex"
+```
+
+脚本使用同一 Release 的 `SHA256SUMS` 校验 ZIP，将程序安装到 `%LOCALAPPDATA%\FlowLens\bin`，按需添加用户 PATH。重新打开终端后运行 `flowlens`。如需在当前 PowerShell 会话立即使用，可直接执行引号内的 `irm ... | iex` 命令。
+
+运行 FlowLens 前请单独安装 [Npcap Runtime](https://npcap.com/)。脚本未检测到 Npcap 时会给出提示，不会安装或修改驱动。
+
+一键命令会直接执行 `main` 分支的脚本。也可以先下载并审阅脚本，再按需执行。
+
+```powershell
+Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/power4j/flowlens/main/install.ps1 -OutFile install.ps1
+Get-Content .\install.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Version v0.7.4
+```
+
+使用 `-Version vX.Y.Z` 指定版本，可显式降级。使用 `-Force` 强制重装未被修改的托管版本。升级或卸载前请先退出 FlowLens。以下命令只移除安装器管理的文件及其添加的 PATH 条目。
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall
+```
 
 ### macOS（实验性）
 
